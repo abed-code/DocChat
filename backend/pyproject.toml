@@ -1,0 +1,62 @@
+[project]
+name = "docchat"
+version = "0.1.0"
+description = "DocChat API: document Q&A with cited answers"
+readme = "README.md"
+authors = [
+    { name = "hadiab", email = "abdalhadi.m92@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.165.2",
+    "langchain-core>=1.9.2",
+    "langchain-openai>=1.8.7",
+    "langchain-text-splitters>=1.2.0",
+    "langgraph>=1.2.25",
+    "pgvector>=0.5.1",
+    "pydantic-settings>=2.16.4",
+    "pymupdf>=2.2",
+    "python-multipart>=0.0.34",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "sse-starlette>=3.7.1",
+    "tiktoken>=0.14.0",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+    "testcontainers[postgres]>=4.15.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]

@@ -1,0 +1,24 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# app data
+data/
+
+# node
+node_modules/
+.next/
+
+# eval outputs (latest.md is committed, raw runs are not)
+eval/results/*.json
+eval/corpus/
+
+# local planning docs (spec + plan)
+docs/superpowers/
