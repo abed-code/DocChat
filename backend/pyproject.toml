@@ -64,3 +64,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
+filterwarnings = [
+    # emitted by pymupdf's SWIG bindings on Python 3.12+, harmless
+    "ignore:builtin type .* has no __module__ attribute:DeprecationWarning",
+]
