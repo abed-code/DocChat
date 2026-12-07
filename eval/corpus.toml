@@ -1,0 +1,61 @@
+# The eval corpus: pinned arXiv versions with checksums, so every run indexes the same bytes.
+# Only CC BY 4.0 / CC0 papers (licenses checked on each arXiv abstract page, 2026-12-07).
+
+[[papers]]
+file = "seven-failure-points.pdf"
+title = "Seven Failure Points When Engineering a Retrieval Augmented Generation System"
+url = "https://arxiv.org/pdf/2401.05856v1"
+sha256 = "e5f7855c1233955890ed9fc58b5f554f8409a97f257181d5bd0b5278162dd1fd"
+license = "CC BY 4.0"
+
+[[papers]]
+file = "self-rag.pdf"
+title = "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection"
+url = "https://arxiv.org/pdf/2310.11511v1"
+sha256 = "d9eaa1398abac0df67a9d0933a5bf8b6d9d83d2e72da2a486073cd842dd52978"
+license = "CC BY 4.0"
+
+[[papers]]
+file = "ragas.pdf"
+title = "Ragas: Automated Evaluation of Retrieval Augmented Generation"
+url = "https://arxiv.org/pdf/2309.15217v2"
+sha256 = "6c24762a3f277fd120ed1adf34b01420ecf92f18ff6d1b5435fa0a09cb804ecb"
+license = "CC BY 4.0"
+
+[[papers]]
+file = "adaptive-rag.pdf"
+title = "Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity"
+url = "https://arxiv.org/pdf/2403.14403v2"
+sha256 = "12d262c682626c26a98bdafc7ec5dc6af3fae8247d26d4f2c712b1599dafce62"
+license = "CC0 1.0"
+
+[[papers]]
+file = "replug.pdf"
+title = "REPLUG: Retrieval-Augmented Black-Box Language Models"
+url = "https://arxiv.org/pdf/2301.12652v4"
+sha256 = "3c24ff147c4912a9678d778f879016099d03619267ff8b252e46a2c818b9432b"
+license = "CC BY 4.0"
+
+[[papers]]
+file = "rag-best-practices.pdf"
+title = "Searching for Best Practices in Retrieval-Augmented Generation"
+url = "https://arxiv.org/pdf/2407.01219v1"
+sha256 = "f39143713115935afbe8620a47261dc6ae37a80a88c236dfa3d15d97e7abb1fb"
+license = "CC BY 4.0"
+
+[[papers]]
+file = "chain-of-note.pdf"
+title = "Chain-of-Note: Enhancing Robustness in Retrieval-Augmented Language Models"
+url = "https://arxiv.org/pdf/2311.09210v2"
+sha256 = "850b8a55d53101bee66cbbd67fe2bda3f2aa0ba2fcbb5007a655bea5bfee25ee"
+license = "CC BY 4.0"
+
+# USD per 1M tokens, for the $/query column. Check https://openai.com/api/pricing before
+# quoting results: these are list prices as last known and may be out of date.
+[prices."gpt-4.1-mini"]
+input = 0.40
+output = 1.60
+
+[prices."gpt-4o-mini"]
+input = 0.15
+output = 0.60
