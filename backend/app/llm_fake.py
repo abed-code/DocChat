@@ -6,6 +6,7 @@ from typing import Any
 from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.language_models import BaseChatModel, LanguageModelInput
 from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, get_buffer_string
+from langchain_core.messages.ai import UsageMetadata
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel, Field
@@ -23,6 +24,8 @@ class ScriptedChat(BaseChatModel):
 
     responses: list[Any] = Field(default_factory=list)
     prompts: list[str] = Field(default_factory=list)  # every prompt received, for assertions
+    # Token counts reported at the end of each streamed reply, like OpenAI's stream_usage.
+    usage: dict[str, int] | None = None
 
     @property
     def _llm_type(self) -> str:
@@ -62,6 +65,13 @@ class ScriptedChat(BaseChatModel):
             if run_manager:
                 run_manager.on_llm_new_token(chunk.text, chunk=chunk)
             yield chunk
+        if self.usage:
+            usage = UsageMetadata(
+                input_tokens=self.usage["input_tokens"],
+                output_tokens=self.usage["output_tokens"],
+                total_tokens=self.usage["input_tokens"] + self.usage["output_tokens"],
+            )
+            yield ChatGenerationChunk(message=AIMessageChunk(content="", usage_metadata=usage))
 
     def with_structured_output(
         self, schema: dict[str, Any] | type, *, include_raw: bool = False, **kwargs: Any
