@@ -5,6 +5,7 @@ import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from testcontainers.community.postgres import PostgresContainer
@@ -73,8 +74,13 @@ def upload_dir(test_settings: Settings) -> Path:
 
 
 @pytest.fixture
-async def client(test_settings: Settings, clean_db: None) -> AsyncIterator[httpx.AsyncClient]:
+def app(test_settings: Settings) -> FastAPI:
+    return create_app(test_settings)
+
+
+@pytest.fixture
+async def client(app: FastAPI, clean_db: None) -> AsyncIterator[httpx.AsyncClient]:
     # ASGITransport calls the app in-process: no server, no ports.
-    transport = httpx.ASGITransport(app=create_app(test_settings))
+    transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         yield c

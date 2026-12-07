@@ -98,7 +98,7 @@ Tests run against a **real** Postgres + pgvector started by [testcontainers](htt
 - [x] Backend skeleton, typed config, health check
 - [x] Postgres + pgvector schema, migrations, CI
 - [x] Ingestion (parse, chunk, embed) and hybrid search
-- [ ] Baseline pipeline + streaming chat API
+- [x] Baseline pipeline + streaming chat API
 - [ ] Eval harness + baseline results
 - [ ] LangGraph corrective RAG pipeline + comparison results
 - [ ] Frontend: document library, chat, citation viewer
