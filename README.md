@@ -1,5 +1,7 @@
 # DocChat
 
+[![CI](https://github.com/abed-code/DocChat/actions/workflows/ci.yml/badge.svg)](https://github.com/abed-code/DocChat/actions/workflows/ci.yml)
+
 **Ask questions about your documents and get answers with clickable citations to the exact source passage.**
 
 DocChat is a retrieval-augmented generation (RAG) app built as an AI-engineering portfolio project. The focus is not just "chat with your PDFs" — it's **measuring** whether a smarter retrieval pipeline actually beats a simple one.
@@ -74,19 +76,27 @@ eval/       eval harness, dataset, results  (planned)
 Requirements: [uv](https://docs.astral.sh/uv/getting-started/installation/), Docker.
 
 ```bash
-cp .env.example .env          # add your OPENAI_API_KEY
+cp .env.example .env                  # add your OPENAI_API_KEY
+docker compose up db -d               # Postgres 16 + pgvector on :5432
 cd backend
-uv sync                       # install dependencies
-uv run pytest                 # run tests (no API key needed)
-uv run uvicorn app.main:app --reload   # http://localhost:8000/health
+uv sync                               # install dependencies
+uv run alembic upgrade head           # create tables and indexes
+uv run uvicorn app.main:app --reload  # http://localhost:8000/health
 ```
 
-Tests never call OpenAI: they run with `LLM_PROVIDER=fake`, which swaps in deterministic fake models.
+### Tests
+
+```bash
+cd backend
+uv run pytest        # needs Docker running; no API key needed
+```
+
+Tests run against a **real** Postgres + pgvector started by [testcontainers](https://testcontainers.com/), not mocks. They never call OpenAI: `LLM_PROVIDER=fake` swaps in deterministic fake models. A test also fails if a model changes without a matching Alembic migration.
 
 ## Roadmap
 
 - [x] Backend skeleton, typed config, health check
-- [ ] Postgres + pgvector schema, migrations, CI
+- [x] Postgres + pgvector schema, migrations, CI
 - [ ] Ingestion (parse, chunk, embed) and hybrid search
 - [ ] Baseline pipeline + streaming chat API
 - [ ] Eval harness + baseline results

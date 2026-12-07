@@ -1,12 +1,40 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from app.config import Settings, get_settings
+from app.db.session import make_engine, make_session_factory
+
+log = logging.getLogger(__name__)
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="DocChat API")
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    # Creating the engine doesn't connect yet; connections open lazily on first use.
+    engine = make_engine(settings.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        yield
+        await engine.dispose()  # close pooled connections on shutdown
+
+    app = FastAPI(title="DocChat API", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.session_factory = make_session_factory(engine)
 
     @app.get("/health")
-    async def health() -> dict[str, str]:
-        return {"status": "ok"}
+    async def health() -> JSONResponse:
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+        except Exception:
+            log.exception("health check: database unreachable")
+            return JSONResponse({"status": "degraded", "db": "error"}, status_code=503)
+        return JSONResponse({"status": "ok", "db": "ok"})
 
     return app
 
