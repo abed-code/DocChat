@@ -1,0 +1,92 @@
+"""Chat models that never call a network: used by tests and by LLM_PROVIDER=fake."""
+
+from collections.abc import Iterator
+from typing import Any
+
+from langchain_core.callbacks import CallbackManagerForLLMRun
+from langchain_core.language_models import BaseChatModel, LanguageModelInput
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, get_buffer_string
+from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
+from langchain_core.runnables import Runnable, RunnableLambda
+from pydantic import BaseModel, Field
+
+FAKE_ANSWER = "Fake answer citing the first source [1]."
+
+
+class ScriptedChat(BaseChatModel):
+    """Replies with the next item of `responses` on every call.
+
+    A `str` item answers a normal (or streamed) call; a pydantic item answers a
+    `.with_structured_output(Schema)` call. Calling more times than scripted, or
+    getting the wrong kind of item, fails the test loudly.
+    """
+
+    responses: list[Any] = Field(default_factory=list)
+    prompts: list[str] = Field(default_factory=list)  # every prompt received, for assertions
+
+    @property
+    def _llm_type(self) -> str:
+        return "scripted"
+
+    def _next(self, messages: list[BaseMessage]) -> Any:
+        self.prompts.append(get_buffer_string(messages))
+        assert self.responses, "no scripted response left: the code made an unexpected LLM call"
+        return self.responses.pop(0)
+
+    def _next_text(self, messages: list[BaseMessage]) -> str:
+        reply = self._next(messages)
+        assert isinstance(reply, str), f"expected text, got {type(reply).__name__}"
+        return reply
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        message = AIMessage(content=self._next_text(messages))
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+    def _stream(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: CallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> Iterator[ChatGenerationChunk]:
+        # Word by word, like a real model streaming tokens.
+        for i, word in enumerate(self._next_text(messages).split(" ")):
+            text = word if i == 0 else f" {word}"
+            chunk = ChatGenerationChunk(message=AIMessageChunk(content=text))
+            if run_manager:
+                run_manager.on_llm_new_token(chunk.text, chunk=chunk)
+            yield chunk
+
+    def with_structured_output(
+        self, schema: dict[str, Any] | type, *, include_raw: bool = False, **kwargs: Any
+    ) -> Runnable[LanguageModelInput, Any]:
+        assert isinstance(schema, type), "ScriptedChat supports pydantic schemas only"
+
+        def respond(value: LanguageModelInput) -> Any:
+            reply = self._next(self._convert_input(value).to_messages())
+            assert isinstance(reply, schema), (
+                f"expected {schema.__name__}, got {type(reply).__name__}"
+            )
+            return reply
+
+        return RunnableLambda(respond)
+
+
+class FakeChat(ScriptedChat):
+    """Never runs out: the stand-in model for the whole app under LLM_PROVIDER=fake."""
+
+    def _next(self, messages: list[BaseMessage]) -> Any:
+        self.prompts.append(get_buffer_string(messages))
+        return FAKE_ANSWER
+
+    def with_structured_output(
+        self, schema: dict[str, Any] | type, *, include_raw: bool = False, **kwargs: Any
+    ) -> Runnable[LanguageModelInput, BaseModel]:
+        # shortcut: the graph's schemas don't exist yet; add canned replies for them in Task 11.
+        raise NotImplementedError(f"FakeChat has no canned reply for {schema!r} yet")
