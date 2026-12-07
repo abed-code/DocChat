@@ -81,7 +81,7 @@ docker compose up db -d               # Postgres 16 + pgvector on :5432
 cd backend
 uv sync                               # install dependencies
 uv run alembic upgrade head           # create tables and indexes
-uv run uvicorn app.main:app --reload  # http://localhost:8000/health
+uv run uvicorn --factory app.main:create_app --reload  # http://localhost:8000/docs
 ```
 
 ### Tests

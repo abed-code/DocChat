@@ -6,8 +6,10 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.api import documents
 from app.config import Settings, get_settings
 from app.db.session import make_engine, make_session_factory
+from app.llm import get_embeddings
 
 log = logging.getLogger(__name__)
 
@@ -25,6 +27,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="DocChat API", lifespan=lifespan)
     app.state.settings = settings
     app.state.session_factory = make_session_factory(engine)
+    app.state.embeddings = get_embeddings(settings)
+    app.include_router(documents.router)
 
     @app.get("/health")
     async def health() -> JSONResponse:
@@ -37,6 +41,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"status": "ok", "db": "ok"})
 
     return app
-
-
-app = create_app()

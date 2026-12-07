@@ -12,7 +12,9 @@ async def test_health_reports_db(client: httpx.AsyncClient) -> None:
 
 async def test_health_when_db_down() -> None:
     # Port 1 on localhost: nothing listens there, so the connection is refused immediately.
-    settings = Settings(_env_file=None, database_url="postgresql+asyncpg://x:x@127.0.0.1:1/x")
+    settings = Settings(
+        _env_file=None, llm_provider="fake", database_url="postgresql+asyncpg://x:x@127.0.0.1:1/x"
+    )
     transport = httpx.ASGITransport(app=create_app(settings))
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         r = await c.get("/health")

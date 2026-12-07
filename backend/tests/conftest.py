@@ -68,6 +68,11 @@ def test_settings(pg_url: str, tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
+def upload_dir(test_settings: Settings) -> Path:
+    return test_settings.upload_dir
+
+
+@pytest.fixture
 async def client(test_settings: Settings, clean_db: None) -> AsyncIterator[httpx.AsyncClient]:
     # ASGITransport calls the app in-process: no server, no ports.
     transport = httpx.ASGITransport(app=create_app(test_settings))
