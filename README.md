@@ -30,14 +30,33 @@ rewrite_query → retrieve → grade_chunks ─┬─ enough relevant ──► 
                                           └─ too few, gave up ─► refuse ("I don't know")
 ```
 
-The eval runs both pipelines (and vector-only vs hybrid search) over a fixed set of documents and ~40 hand-written questions, including questions the documents **can't** answer, and reports:
+The eval runs both pipelines (and vector-only vs hybrid search) over a fixed corpus and 40 hand-written questions, including questions the documents **can't** answer, and reports:
 
 - **Retrieval:** hit@k, MRR — did search find the right page?
 - **Answers:** faithfulness, answer relevancy, context precision ([Ragas](https://github.com/explodinggradients/ragas))
 - **Honesty:** refusal accuracy on unanswerable questions, invalid citations per answer
 - **Cost & speed:** p50/p95 latency, $ per query
 
-**Results:** _coming in milestone 5._
+### Eval corpus and dataset
+
+The corpus is 7 papers about RAG itself, all **CC BY 4.0 or CC0** (licenses checked on arXiv), pinned to an exact arXiv version and SHA-256 checksum so every run indexes the same bytes ([`eval/corpus.toml`](eval/corpus.toml)):
+
+| Paper | License |
+|---|---|
+| [Seven Failure Points When Engineering a RAG System](https://arxiv.org/abs/2401.05856v1) | CC BY 4.0 |
+| [Self-RAG](https://arxiv.org/abs/2310.11511v1) | CC BY 4.0 |
+| [Ragas](https://arxiv.org/abs/2309.15217v2) | CC BY 4.0 |
+| [Adaptive-RAG](https://arxiv.org/abs/2403.14403v2) | CC0 1.0 |
+| [REPLUG](https://arxiv.org/abs/2301.12652v4) | CC BY 4.0 |
+| [Searching for Best Practices in RAG](https://arxiv.org/abs/2407.01219v1) | CC BY 4.0 |
+| [Chain-of-Note](https://arxiv.org/abs/2311.09210v2) | CC BY 4.0 |
+
+The dataset ([`eval/dataset.jsonl`](eval/dataset.jsonl)) has **40 questions**:
+
+- **32 answerable**, each with a reference answer and its source document and page(s). A script checked that every answer's key fact appears on the listed page.
+- **8 unanswerable**: 2 off-topic, and 6 **traps** that sound close to the papers but aren't answered by them (e.g. *"What learning rate was used to fine-tune GPT-4 for Chain-of-Note?"*: the paper lists learning rates, but for LLaMa-2, not GPT-4). These test the "Missing Content" failure point from the Seven Failure Points paper: a good system says "I don't know".
+
+**Results:** _coming soon: baseline numbers first, then the LangGraph comparison._
 
 ## Tech stack
 
@@ -67,8 +86,8 @@ eval/ (CLI) ──runs pipelines in-process──► same retriever + DB
 
 ```
 backend/    FastAPI app (app/) and tests (tests/)
+eval/       corpus manifest and dataset (harness in progress)
 frontend/   Next.js app                     (planned)
-eval/       eval harness, dataset, results  (planned)
 ```
 
 ## Getting started
@@ -99,7 +118,7 @@ Tests run against a **real** Postgres + pgvector started by [testcontainers](htt
 - [x] Postgres + pgvector schema, migrations, CI
 - [x] Ingestion (parse, chunk, embed) and hybrid search
 - [x] Baseline pipeline + streaming chat API
-- [ ] Eval harness + baseline results
+- [ ] Eval harness + baseline results — corpus and dataset done, harness in progress
 - [ ] LangGraph corrective RAG pipeline + comparison results
 - [ ] Frontend: document library, chat, citation viewer
 - [ ] Docker Compose stack, end-to-end test, demo
