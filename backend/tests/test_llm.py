@@ -78,3 +78,13 @@ async def test_fake_chat_never_runs_out() -> None:
     m = FakeChat()
     for _ in range(3):
         assert (await m.ainvoke("q")).content == FAKE_ANSWER
+
+
+async def test_fake_chat_runs_the_whole_graph() -> None:
+    # LLM_PROVIDER=fake must work for the graph too (app, e2e tests, free eval smoke runs).
+    from app.pipelines.graph import build_graph, initial_state
+    from tests.pipelines.conftest import StaticRetriever, make_chunk
+
+    retriever = StaticRetriever(chunks=[make_chunk(1), make_chunk(2)])
+    out = await build_graph(retriever, FakeChat(), FakeChat()).ainvoke(initial_state("q"))
+    assert out["answer"] == FAKE_ANSWER and not out["refused"]

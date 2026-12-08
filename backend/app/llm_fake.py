@@ -98,5 +98,15 @@ class FakeChat(ScriptedChat):
     def with_structured_output(
         self, schema: dict[str, Any] | type, *, include_raw: bool = False, **kwargs: Any
     ) -> Runnable[LanguageModelInput, BaseModel]:
-        # shortcut: the graph's schemas don't exist yet; add canned replies for them in Task 11.
-        raise NotImplementedError(f"FakeChat has no canned reply for {schema!r} yet")
+        # Imported here: the graph module imports pipeline code that this module shouldn't load.
+        from app.pipelines.graph import GradeOut, GroundingOut, RewriteOut
+
+        canned: dict[Any, BaseModel] = {
+            GradeOut: GradeOut(relevant=[True] * 50),  # extra verdicts are ignored by the grader
+            RewriteOut: RewriteOut(query="fake rewritten query"),
+            GroundingOut: GroundingOut(grounded=True, reason="fake: always grounded"),
+        }
+        if schema not in canned:
+            raise NotImplementedError(f"FakeChat has no canned reply for {schema!r}")
+        reply = canned[schema]
+        return RunnableLambda(lambda _: reply)

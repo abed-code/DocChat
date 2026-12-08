@@ -22,13 +22,16 @@ DocChat ships two interchangeable answer pipelines and an evaluation harness tha
 | | Pipeline | How it works |
 |---|---|---|
 | **A** | Baseline chain | search → answer |
-| **B** | Corrective RAG ([LangGraph](https://github.com/langchain-ai/langgraph)) | rewrite query → search → grade relevance → answer, or retry with a new query / refuse → check the answer is grounded in the sources |
+| **B** | Corrective RAG ([LangGraph](https://github.com/langchain-ai/langgraph)) | search → grade relevance → answer, or rewrite the query and search again / refuse → check the answer is grounded in the sources |
 
 ```
-rewrite_query → retrieve → grade_chunks ─┬─ enough relevant ──► generate → check_grounding ─┬─ grounded ──► done
-                                          ├─ too few, retry ───► rewrite_query               └─ not grounded ──► regenerate once, then refuse
-                                          └─ too few, gave up ─► refuse ("I don't know")
+retrieve → grade_chunks ─┬─ ≥2 relevant ──────────► generate → check_grounding ─┬─ grounded ──► done
+   ▲                     ├─ too few, 1st search ──► rewrite_query ─┐            └─ not grounded ──► regenerate once, then refuse
+   └─────────────────────┼─────────────────────────────────────────┘
+                         └─ too few again / nothing to search ─► refuse ("I don't know")
 ```
+
+It searches with the question as asked first and only rewrites the query when that search comes back thin. That saves an LLM call on most questions, and with no documents at all it refuses without calling a model.
 
 The eval runs both pipelines (and vector-only vs hybrid search) over a fixed corpus and 40 hand-written questions, including questions the documents **can't** answer, and reports:
 
