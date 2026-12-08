@@ -1,0 +1,36 @@
+[project]
+name = "docchat-eval"
+version = "0.1.0"
+description = "Runs DocChat's pipelines over a fixed dataset and reports the numbers"
+requires-python = ">=3.12"
+dependencies = [
+    "docchat>=0.1.0",
+    "langchain-openai>=1.8.8",
+    "ragas>=0.4.4",
+]
+
+[tool.uv]
+package = false # a CLI run with `python -m`, nothing to build or install
+
+[tool.uv.sources]
+docchat = { path = "../backend", editable = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."] # so tests can import docchat_eval
+filterwarnings = [
+    "ignore:builtin type .* has no __module__ attribute:DeprecationWarning",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
