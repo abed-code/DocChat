@@ -38,3 +38,28 @@ jobs:
       # Ubuntu runners have Docker, so testcontainers starts a real Postgres+pgvector here too.
       - name: Test
         run: uv run pytest -v
+
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: eval
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies (exactly as locked)
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      # Pure tests only: no database, no API key. Real eval runs happen locally.
+      - name: Test
+        run: uv run pytest -v
