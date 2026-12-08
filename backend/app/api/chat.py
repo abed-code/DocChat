@@ -3,7 +3,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, StringConstraints
 from sse_starlette import EventSourceResponse, ServerSentEvent
 
@@ -65,13 +65,10 @@ async def chat(body: ChatRequest, request: Request) -> EventSourceResponse:
         embeddings=state.embeddings,
         mode=body.retrieval_mode,
     )
-    try:
-        pipeline = build_pipeline(
-            body.pipeline,
-            retriever=retriever,
-            answer_llm=state.answer_llm,
-            fast_llm=state.fast_llm,
-        )
-    except NotImplementedError as e:
-        raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, str(e)) from e
+    pipeline = build_pipeline(
+        body.pipeline,
+        retriever=retriever,
+        answer_llm=state.answer_llm,
+        fast_llm=state.fast_llm,
+    )
     return EventSourceResponse(stream_events(pipeline, body))

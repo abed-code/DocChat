@@ -20,10 +20,17 @@ from app.llm import get_chat_model, get_embeddings
 from app.pipelines.registry import build_pipeline
 from app.pipelines.schemas import Pipeline, PipelineResult, collect
 from app.retrieval.hybrid import HybridRetriever
+from langchain_core.callbacks import get_usage_metadata_callback
 
 from docchat_eval.corpus import EVAL_DIR, count_ready, eval_settings, load_config
 from docchat_eval.dataset import EvalItem, load_dataset
-from docchat_eval.metrics import cost_usd, hit_at_k, reciprocal_rank, refusal_correct
+from docchat_eval.metrics import (
+    cost_usd,
+    hit_at_k,
+    price_for,
+    reciprocal_rank,
+    refusal_correct,
+)
 from docchat_eval.report import Record, render_table, summarize
 
 log = logging.getLogger("docchat_eval")
@@ -74,19 +81,24 @@ def make_judge(settings: Settings) -> Judge | None:
     return judge
 
 
+Prices = dict[str, dict[str, float]]
+
+
 async def run_items(
-    pipeline: Pipeline, items: list[EvalItem], price: dict[str, float], judge: Judge | None
+    pipeline: Pipeline, items: list[EvalItem], prices: Prices, judge: Judge | None
 ) -> list[Record]:
     records = []
     for n, item in enumerate(items, start=1):
         record: Record = {"id": item.id, "answerable": item.answerable, "error": None}
         record |= dict.fromkeys(
             ("answer", "refused", "refusal_correct", "hit", "rr", "citation_errors",
-             "latency_ms", "cost_usd", "retrieved", *SCORE_NAMES)
+             "latency_ms", "cost_usd", "usage", "steps", "retrieved", *SCORE_NAMES)
         )  # fmt: skip
         try:
             # Sequential on purpose: concurrent questions would inflate each other's latency.
-            result = await collect(pipeline(item.question))
+            # Records every chat-model call inside, per model: the graph uses two models.
+            with get_usage_metadata_callback() as usage:
+                result = await collect(pipeline(item.question))
         except Exception as e:  # record it and keep going: one bad question shouldn't end a run
             log.exception("%s failed", item.id)
             record["error"] = f"{type(e).__name__}: {e}"
@@ -99,7 +111,12 @@ async def run_items(
             "refusal_correct": refusal_correct(item, result),
             "citation_errors": result.citation_errors,
             "latency_ms": result.latency_ms,
-            "cost_usd": cost_usd(result.usage, price),
+            "cost_usd": sum(
+                cost_usd(dict(u), price_for(model, prices))
+                for model, u in usage.usage_metadata.items()
+            ),
+            "usage": {model: dict(u) for model, u in usage.usage_metadata.items()},
+            "steps": result.steps,  # the graph's path: why it refused, retried or regenerated
             "retrieved": [f"{c.filename}#p{c.page}" for c in result.retrieved],
         }
         if item.answerable and item.source_doc:
@@ -126,11 +143,11 @@ async def main(args: argparse.Namespace) -> None:
     if await count_ready(settings) != len(papers):
         sys.exit("eval corpus not loaded: run `uv run python -m docchat_eval.corpus fetch` first")
     prices = load_config()["prices"]
-    if settings.answer_model not in prices:
-        sys.exit(f"no price for {settings.answer_model} in corpus.toml [prices]")
-    # shortcut: every token is priced at the answer model's rate; split usage per model
-    # when the graph pipeline (Task 12) adds fast-model calls.
-    price = prices[settings.answer_model]
+    for model in (settings.answer_model, settings.fast_model):  # fail before spending anything
+        try:
+            price_for(model, prices)
+        except KeyError as e:
+            sys.exit(str(e))
 
     items = load_dataset(EVAL_DIR / "dataset.jsonl")[: args.limit]
     engine = make_engine(settings.database_url)
@@ -150,7 +167,7 @@ async def main(args: argparse.Namespace) -> None:
                 answer_llm=get_chat_model(settings, "answer"),
                 fast_llm=get_chat_model(settings, "fast"),
             )
-            records = await run_items(pipeline, items, price, judge)
+            records = await run_items(pipeline, items, prices, judge)
             runs.append({"pipeline": name, "mode": mode, "records": records})
             summary.append(summarize(name, mode, records))
     await engine.dispose()

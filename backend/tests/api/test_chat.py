@@ -66,14 +66,16 @@ async def test_chat_rejects_unknown_pipeline(client: httpx.AsyncClient) -> None:
     assert r.status_code == 422
 
 
-async def test_chat_graph_not_implemented_yet(client: httpx.AsyncClient) -> None:
-    # Removed in Task 12, when the LangGraph pipeline lands.
-    r = await client.post("/chat", json={"question": "q", "pipeline": "graph"})
-    assert r.status_code == 501
+async def test_chat_graph_pipeline(client: httpx.AsyncClient, ready_doc: Any) -> None:
+    events = await sse_post(client, "/chat", {"question": "what?", "pipeline": "graph"})
+    steps = [e.json()["name"] for e in events if e.event == "step"]
+    assert steps == ["retrieve", "grade_chunks", "generate", "check_grounding"]
+    assert events[-1].event == "done" and events[-1].json()["answer"] == FAKE_ANSWER
 
 
-async def test_chat_no_documents_refuses(client: httpx.AsyncClient) -> None:
-    events = await sse_post(client, "/chat", {"question": "q", "pipeline": "baseline"})
+@pytest.mark.parametrize("pipeline", ["baseline", "graph"])
+async def test_chat_no_documents_refuses(client: httpx.AsyncClient, pipeline: str) -> None:
+    events = await sse_post(client, "/chat", {"question": "q", "pipeline": pipeline})
     done = events[-1].json()
     assert done["refused"] is True and done["answer"] == REFUSAL
 

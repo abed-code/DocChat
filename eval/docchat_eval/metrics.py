@@ -41,6 +41,14 @@ def percentile(values: list[float], p: float) -> float:
     return s[lo] + (s[hi] - s[lo]) * (pos - lo)
 
 
+def price_for(model: str, prices: dict[str, dict[str, float]]) -> dict[str, float]:
+    """OpenAI reports dated names (gpt-4.1-mini-2025-04-14): use the longest matching prefix."""
+    matches = [name for name in prices if model.startswith(name)]
+    if not matches:
+        raise KeyError(f"no price for model {model!r} in corpus.toml [prices]")
+    return prices[max(matches, key=len)]
+
+
 def cost_usd(usage: dict[str, int], price: dict[str, float]) -> float:
     """`price` is USD per 1M tokens: {"input": ..., "output": ...}."""
     return (

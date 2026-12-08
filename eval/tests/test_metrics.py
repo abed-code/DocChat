@@ -1,7 +1,14 @@
 import pytest
 from conftest import item, rc, result
 
-from docchat_eval.metrics import cost_usd, hit_at_k, percentile, reciprocal_rank, refusal_correct
+from docchat_eval.metrics import (
+    cost_usd,
+    hit_at_k,
+    percentile,
+    price_for,
+    reciprocal_rank,
+    refusal_correct,
+)
 
 
 def test_hit_and_rr():
@@ -36,3 +43,11 @@ def test_cost_usd():
     assert cost_usd(usage, {"input": 0.15, "output": 0.6}) == 0.15
     usage = {"input_tokens": 2000, "output_tokens": 500}
     assert cost_usd(usage, {"input": 0.4, "output": 1.6}) == pytest.approx(0.0016)
+
+
+def test_price_for_matches_dated_model_names():
+    prices = {"gpt-4.1": {"input": 2.0}, "gpt-4.1-mini": {"input": 0.4}}
+    assert price_for("gpt-4.1-mini-2025-04-14", prices) == {"input": 0.4}  # longest prefix
+    assert price_for("gpt-4.1-2025-04-14", prices) == {"input": 2.0}
+    with pytest.raises(KeyError):
+        price_for("gpt-5", prices)

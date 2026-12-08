@@ -26,6 +26,7 @@ class ScriptedChat(BaseChatModel):
     prompts: list[str] = Field(default_factory=list)  # every prompt received, for assertions
     # Token counts reported at the end of each streamed reply, like OpenAI's stream_usage.
     usage: dict[str, int] | None = None
+    model_name: str = "scripted"  # reported with usage, as OpenAI does; usage callbacks key on it
 
     @property
     def _llm_type(self) -> str:
@@ -71,7 +72,13 @@ class ScriptedChat(BaseChatModel):
                 output_tokens=self.usage["output_tokens"],
                 total_tokens=self.usage["input_tokens"] + self.usage["output_tokens"],
             )
-            yield ChatGenerationChunk(message=AIMessageChunk(content="", usage_metadata=usage))
+            yield ChatGenerationChunk(
+                message=AIMessageChunk(
+                    content="",
+                    usage_metadata=usage,
+                    response_metadata={"model_name": self.model_name},
+                )
+            )
 
     def with_structured_output(
         self, schema: dict[str, Any] | type, *, include_raw: bool = False, **kwargs: Any

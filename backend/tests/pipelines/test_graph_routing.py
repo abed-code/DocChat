@@ -30,6 +30,9 @@ def test_route_after_grading() -> None:
     assert route_after_grading(st(relevant=2, attempts=1)) == "generate"
     assert route_after_grading(st(relevant=1, attempts=1)) == "rewrite_query"
     assert route_after_grading(st(relevant=0, attempts=2)) == "refuse"
+    # The whole search returned 1 chunk (a tiny corpus) and it's relevant: answer from it.
+    assert route_after_grading(st(relevant=1, chunks=1, attempts=1)) == "generate"
+    assert route_after_grading(st(relevant=0, chunks=1, attempts=1)) == "rewrite_query"
     # Nothing searchable at all: a new query can't help, so don't spend an LLM call on it.
     assert route_after_grading(st(relevant=0, chunks=0, attempts=1)) == "refuse"
 
